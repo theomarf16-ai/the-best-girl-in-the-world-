@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>For Jood ❤️</title>
+  <style>
+    html, body { height: 100%; margin: 0; background:#000; overflow:hidden; }
+    canvas { display:block; }
+    .ui {
+      position: fixed; inset: 0;
+      display:flex; flex-direction:column; align-items:center; justify-content:flex-end;
+      pointer-events:none;
+      padding-bottom: 48px;
+      color: #fff;
+      font-family: Arial, system-ui, sans-serif;
+      text-align:center;
+    }
+    .title { position: fixed; top: 40px; width:100%; pointer-events:none; }
+    .title .name { font-size: 48px; font-weight: 800; color: #ff2d6f; letter-spacing: 0.5px; }
+    .title .q { margin-top: 10px; font-size: 22px; font-weight: 700; color: #ff2d6f; }
+    .buttons { display:flex; gap: 28px; margin-top: 18px; pointer-events:auto; }
+    button{
+      cursor:pointer;
+      font-weight:800;
+      font-size:16px;
+      padding: 14px 28px;
+      border-radius: 14px;
+      border: 0;
+      box-shadow: 0 10px 25px rgba(0,0,0,.35);
+      transition: transform .12s ease;
+    }
+    button:active{ transform: scale(0.96); }
+    #yes { background:#1db954; color:#fff; }
+    #no { background:#777; color:#fff; position: relative; }
+    .msg {
+      position: fixed; inset:0;
+      display:none; align-items:center; justify-content:center;
+      font-size: 36px; font-weight: 900; color: #fff;
+      text-shadow: 0 8px 28px rgba(0,0,0,.55);
+      pointer-events:none;
+    }
+  </style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div class="title">
+  <div class="name" id="name">Jood</div>
+  <div class="q" id="question">Will you be my Valentine? 💍❤️</div>
+</div>
+
+<div class="ui">
+  <div class="buttons" id="buttons" style="display:none;">
+    <button id="yes">YES</button>
+    <button id="no">NO</button>
+  </div>
+</div>
+
+<div class="msg" id="msg">She said YES! ❤️💍</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+
+  const nameEl = document.getElementById('name');
+  const questionEl = document.getElementById('question');
+  const buttons = document.getElementById('buttons');
+  const yesBtn = document.getElementById('yes');
+  const noBtn  = document.getElementById('no');
+  const msgEl  = document.getElementById('msg');
+
+  // ====== عدّل اللي تبيه بسهولة ======
+  nameEl.textContent = "Jood";
+  questionEl.textContent = "Will you be my Valentine? 💍❤️";
+
+  const bg = "#000000";
+  const drawColor = "#ff4d88";  // أول ما يرسم
+  const finalColor = "#ff0000"; // بعد ما يخلص
+  const lineW = 1.1;
+
+  const LINES = 700;      // كثافة
+  const SHIFT = 35;       // يقفل الفراغ بالنص
+  const SCALE = 18;       // حجم القلب
+  const delayMs = 6;      // البطء (زودها = أبطأ) 4~12 ممتاز
+  const pulses = 5;       // عدد النبضات
+  const pulseScale = 1.06;
+
+  // ====== Responsive canvas ======
+  function resize(){
+    canvas.width = window.innerWidth * devicePixelRatio;
+    canvas.height = window.innerHeight * devicePixelRatio;
+    canvas.style.width = window.innerWidth + "px";
+    canvas.style.height = window.innerHeight + "px";
+    ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // ====== Heart points ======
+  function heartPoint(t, scale){
+    const x = 16 * Math.pow(Math.sin(t), 3);
+    const y = 13*Math.cos(t) - 5*Math.cos(2*t) - 2*Math.cos(3*t) - Math.cos(4*t);
+    return { x: x*scale, y: y*scale };
+  }
+  function buildPoints(scale){
+    const pts = [];
+    for(let i=0;i<LINES;i++){
+      const t = 2*Math.PI*i/LINES;
+      pts.push(heartPoint(t, scale));
+    }
+    return pts;
+  }
+  function pairIndex(i){
+    return (LINES - 1 - i + SHIFT) % LINES;
+  }
+
+  // center of canvas
+  function toCanvas(p){
+    const cx = window.innerWidth/2;
+    const cy = window.innerHeight/2 + 30; // نزول بسيط
+    return { x: cx + p.x, y: cy - p.y };
+  }
+
+  function clear(){
+    ctx.fillStyle = bg;
+    ctx.fillRect(0,0,window.innerWidth, window.innerHeight);
+  }
+
+  function drawLines(pts, count, color){
+    ctx.lineWidth = lineW;
+    ctx.strokeStyle = color;
+    ctx.beginPath();
+    for(let i=0;i<count;i++){
+      const a = toCanvas(pts[i]);
+      const b = toCanvas(pts[pairIndex(i)]);
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+    }
+    ctx.stroke();
+  }
+
+  async function animateDraw(){
+    clear();
+    const pts = buildPoints(SCALE);
+
+    // رسم حبة حبة
+    for(let i=1;i<=LINES;i++){
+      clear();
+      drawLines(pts, i, drawColor);
+      await new Promise(r => setTimeout(r, delayMs));
+    }
+
+    // إعادة رسم أحمر ثابت
+    clear();
+    drawLines(pts, LINES, finalColor);
+
+    // نبض
+    for(let k=0;k<pulses;k++){
+      await new Promise(r => setTimeout(r, 120));
+      clear(); drawLines(buildPoints(SCALE*pulseScale), LINES, finalColor);
+      await new Promise(r => setTimeout(r, 120));
+      clear(); drawLines(buildPoints(SCALE), LINES, finalColor);
+    }
+
+    // أظهر الأزرار
+    buttons.style.display = "flex";
+  }
+
+  // NO يهرب
+  function moveNo(){
+    const pad = 80;
+    const x = Math.floor(Math.random()*(window.innerWidth - pad*2) + pad);
+    const y = Math.floor(Math.random()*(window.innerHeight - pad*2) + pad);
+    noBtn.style.position = "fixed";
+    noBtn.style.left = (x - noBtn.offsetWidth/2) + "px";
+    noBtn.style.top  = (y - noBtn.offsetHeight/2) + "px";
+  }
+
+  yesBtn.addEventListener('click', () => {
+    buttons.style.display = "none";
+    msgEl.style.display = "flex";
+  });
+  noBtn.addEventListener('mouseenter', moveNo);
+  noBtn.addEventListener('click', moveNo);
+
+  animateDraw();
+})();
+</script>
+</body>
+</html>
